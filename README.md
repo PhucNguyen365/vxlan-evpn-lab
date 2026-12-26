@@ -2,9 +2,11 @@
 
 Multi-tenant 2-spine / 4-leaf **VXLAN-EVPN** fabric running on **Arista cEOS (`4.37.1F`)** in **Containerlab**, fully automated with **Ansible**, **Jinja2**, and **Ansible Vault**.
 
+![Topology](docs/topology.png)
+
 ## Architecture Overview
 
-- **Underlay:** `OSPF Area 0.0.0.0` over `/31` point-to-point links with separate `Loopback0` (Router-ID / iBGP) and `Loopback1` (VTEP).
+- **Underlay:** `OSPF Area 0.0.0.0` over `/31` point-to-point links (`MTU 1600` for VXLAN overhead) with separate `Loopback0` (Router-ID / iBGP) and `Loopback1` (VTEP).
 - **Overlay:** `iBGP EVPN` (`AS 65000`) with `spine1` and `spine2` acting as Route Reflectors.
 - **Multi-Tenancy:** Two isolated VRFs (`TENANT-A`, `TENANT-B`) using **Symmetric IRB** and overlapping VLAN IDs (`10–30`) and subnets (`10.1.10–30.0/24`).
 - **Anycast Gateway:** Shared virtual MAC `00:1c:73:00:00:99` on all leaf SVIs (`.1/24`).
@@ -21,11 +23,13 @@ vxlan-evpn-lab/
 │   ├── spine1.cfg
 │   ├── spine2.cfg
 │   └── leaf[1-4].cfg
+├── docs/
+│   └── topology.png                     # Annotated lab topology diagram
 ├── inventories/
 │   ├── hosts.yml                        # Spines/Leafs groups & eAPI connection vars
 │   ├── group_vars/
 │   │   └── switches/
-│   │       ├── vars.yml                 # Shared OSPF, BGP AS, Anycast MAC, VRF definitions
+│   │       ├── vars.yml                 # Shared OSPF, MTU, BGP AS, Anycast MAC, VRFs
 │   │       └── vault.yml                # Encrypted switch credentials (Ansible Vault)
 │   └── host_vars/
 │       ├── spine[1-2].yml               # Loopbacks, /31 links, EVPN RR clients
@@ -59,18 +63,18 @@ vxlan-evpn-lab/
 
 ### Host Attachments
 
-| Host | Attachment | Homing | VRF | VLAN / VNI | IP Address |
+| Host | Attachment | Homing | VRF | VLAN/VNI | IP Address |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `vm-os-1` | `leaf1:eth3` | Single | `TENANT-A` | `10 / 5010` | `10.1.10.101/24` |
-| `vm-os-2` | `leaf1:eth4` | Single | `TENANT-A` | `20 / 5020` | `10.1.20.102/24` |
-| `vm-os-3` | `leaf1:eth5` | Single | `TENANT-A` | `30 / 5030` | `10.1.30.103/24` |
-| `vm-os-4` | `leaf2:eth5` | Single | `TENANT-A` | `20 / 5020` | `10.1.20.104/24` |
-| `vm-os-5` | `leaf2:eth3`, `leaf3:eth3` (`Po3`) | **ESI-LAG** (`...0005`) | `TENANT-A` | `30 / 5030` | `10.1.30.105/24` |
-| `vm-os-6` | `leaf2:eth4`, `leaf3:eth4` (`Po4`) | **ESI-LAG** (`...0006`) | `TENANT-B` | `10 / 6010` | `10.1.10.106/24` |
-| `vm-os-7` | `leaf3:eth5` | Single | `TENANT-B` | `20 / 6020` | `10.1.20.107/24` |
-| `vm-os-8` | `leaf4:eth3` | Single | `TENANT-B` | `10 / 6010` | `10.1.10.108/24` |
-| `vm-os-9` | `leaf4:eth4` | Single | `TENANT-B` | `20 / 6020` | `10.1.20.109/24` |
-| `vm-os-10` | `leaf4:eth5` | Single | `TENANT-B` | `30 / 6030` | `10.1.30.110/24` |
+| `vm-os-1` | `leaf1:eth3` | Single | `TENANT-A` | `10/5010` | `10.1.10.101/24` |
+| `vm-os-2` | `leaf1:eth4` | Single | `TENANT-A` | `20/5020` | `10.1.20.102/24` |
+| `vm-os-3` | `leaf1:eth5` | Single | `TENANT-A` | `30/5030` | `10.1.30.103/24` |
+| `vm-os-4` | `leaf2:eth5` | Single | `TENANT-A` | `20/5020` | `10.1.20.104/24` |
+| `vm-os-5` | `leaf2/3:eth3` (`Po3`) | **ESI-LAG** (`...0005`) | `TENANT-A` | `30/5030` | `10.1.30.105/24` |
+| `vm-os-6` | `leaf2/3:eth4` (`Po4`) | **ESI-LAG** (`...0006`) | `TENANT-B` | `10/6010` | `10.1.10.106/24` |
+| `vm-os-7` | `leaf3:eth5` | Single | `TENANT-B` | `20/6020` | `10.1.20.107/24` |
+| `vm-os-8` | `leaf4:eth3` | Single | `TENANT-B` | `10/6010` | `10.1.10.108/24` |
+| `vm-os-9` | `leaf4:eth4` | Single | `TENANT-B` | `20/6020` | `10.1.20.109/24` |
+| `vm-os-10` | `leaf4:eth5` | Single | `TENANT-B` | `30/6030` | `10.1.30.110/24` |
 
 ## Prerequisites
 

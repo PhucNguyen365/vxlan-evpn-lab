@@ -15,6 +15,7 @@ interface Loopback1
 {% for intf in p2p_interfaces %}
 interface {{ intf.name }}
    description {{ intf.description }}
+   mtu {{ underlay_mtu }}
    no switchport
    ip address {{ intf.ip }}
    ip ospf network point-to-point

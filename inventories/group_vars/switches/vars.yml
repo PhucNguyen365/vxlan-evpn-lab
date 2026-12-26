@@ -2,6 +2,7 @@ ospf_process_id: 1
 ospf_area: 0.0.0.0
 bgp_as: 65000
 anycast_gw_mac: "00:1c:73:00:00:99"
+underlay_mtu: 1600
 
 rr_loopbacks:
   - 10.255.0.1
