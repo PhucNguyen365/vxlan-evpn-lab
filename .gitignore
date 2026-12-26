@@ -1,0 +1,6 @@
+clab-*/
+.venv/
+*.pcap
+*.pcapng
+*.retry
+.clab.yml.bak

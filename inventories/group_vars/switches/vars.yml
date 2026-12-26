@@ -1,0 +1,14 @@
+ospf_process_id: 1
+ospf_area: 0.0.0.0
+bgp_as: 65000
+anycast_gw_mac: "00:1c:73:00:00:99"
+
+rr_loopbacks:
+  - 10.255.0.1
+  - 10.255.0.2
+
+vrfs:
+  TENANT-A:
+    l3vni: 10001
+  TENANT-B:
+    l3vni: 10002

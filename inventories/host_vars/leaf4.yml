@@ -1,0 +1,42 @@
+---
+loopback0_ip: 10.255.0.14
+loopback1_ip: 10.255.1.14
+
+p2p_interfaces:
+  - name: Ethernet1
+    description: to-spine1
+    ip: 10.0.1.7/31
+  - name: Ethernet2
+    description: to-spine2
+    ip: 10.0.2.7/31
+
+local_vrfs:
+  - TENANT-B
+
+vlans:
+  - id: 10
+    name: T-B-VLAN10
+    vrf: TENANT-B
+    vni: 6010
+    anycast_ip: 10.1.10.1/24
+  - id: 20
+    name: T-B-VLAN20
+    vrf: TENANT-B
+    vni: 6020
+    anycast_ip: 10.1.20.1/24
+  - id: 30
+    name: T-B-VLAN30
+    vrf: TENANT-B
+    vni: 6030
+    anycast_ip: 10.1.30.1/24
+
+access_ports:
+  - name: Ethernet3
+    description: vm-os-8 (T-B VLAN 10)
+    vlan: 10
+  - name: Ethernet4
+    description: vm-os-9 (T-B VLAN 20)
+    vlan: 20
+  - name: Ethernet5
+    description: vm-os-10 (T-B VLAN 30)
+    vlan: 30

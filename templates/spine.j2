@@ -1,0 +1,42 @@
+service routing protocols model multi-agent
+ip routing
+!
+interface Loopback0
+   description Router-ID / iBGP-EVPN
+   ip address {{ loopback0_ip }}/32
+   ip ospf area {{ ospf_area }}
+!
+{% for intf in p2p_interfaces %}
+interface {{ intf.name }}
+   description {{ intf.description }}
+   no switchport
+   ip address {{ intf.ip }}
+   ip ospf network point-to-point
+   ip ospf area {{ ospf_area }}
+   no shutdown
+!
+{% endfor %}
+router ospf {{ ospf_process_id }}
+   router-id {{ loopback0_ip }}
+   passive-interface default
+{% for intf in p2p_interfaces %}
+   no passive-interface {{ intf.name }}
+{% endfor %}
+   max-lsa 12000
+!
+router bgp {{ bgp_as }}
+   router-id {{ loopback0_ip }}
+   no bgp default ipv4-unicast
+   maximum-paths 4 ecmp 4
+   neighbor EVPN-CLIENTS peer group
+   neighbor EVPN-CLIENTS remote-as {{ bgp_as }}
+   neighbor EVPN-CLIENTS update-source Loopback0
+   neighbor EVPN-CLIENTS route-reflector-client
+   neighbor EVPN-CLIENTS send-community extended
+{% for client in evpn_clients %}
+   neighbor {{ client }} peer group EVPN-CLIENTS
+{% endfor %}
+   !
+   address-family evpn
+      neighbor EVPN-CLIENTS activate
+!

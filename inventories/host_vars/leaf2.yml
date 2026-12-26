@@ -1,0 +1,53 @@
+---
+loopback0_ip: 10.255.0.12
+loopback1_ip: 10.255.1.12
+
+p2p_interfaces:
+  - name: Ethernet1
+    description: to-spine1
+    ip: 10.0.1.3/31
+  - name: Ethernet2
+    description: to-spine2
+    ip: 10.0.2.3/31
+
+local_vrfs:
+  - TENANT-A
+  - TENANT-B
+
+vlans:
+  - id: 10
+    name: T-B-VLAN10
+    vrf: TENANT-B
+    vni: 6010
+    anycast_ip: 10.1.10.1/24
+  - id: 20
+    name: T-A-VLAN20
+    vrf: TENANT-A
+    vni: 5020
+    anycast_ip: 10.1.20.1/24
+  - id: 30
+    name: T-A-VLAN30
+    vrf: TENANT-A
+    vni: 5030
+    anycast_ip: 10.1.30.1/24
+
+access_ports:
+  - name: Ethernet5
+    description: vm-os-4 (T-A VLAN 20)
+    vlan: 20
+
+esi_lags:
+  - po_id: 3
+    member: Ethernet3
+    description: vm-os-5 (T-A VLAN 30 ESI-LAG)
+    vlan: 30
+    esi: "0000:0000:0000:0000:0005"
+    esi_rt: "00:00:00:00:00:05"
+    lacp_system_id: "0000.0000.0005"
+  - po_id: 4
+    member: Ethernet4
+    description: vm-os-6 (T-B VLAN 10 ESI-LAG)
+    vlan: 10
+    esi: "0000:0000:0000:0000:0006"
+    esi_rt: "00:00:00:00:00:06"
+    lacp_system_id: "0000.0000.0006"

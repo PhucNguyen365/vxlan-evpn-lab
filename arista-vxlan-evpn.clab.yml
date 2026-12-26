@@ -1,0 +1,138 @@
+name: arista-vxlan-evpn
+
+topology:
+  kinds:
+    arista_ceos:
+      image: ceos:4.37.1F
+    linux:
+      image: alpine:latest
+
+  nodes:
+    spine1:
+      kind: arista_ceos
+    spine2:
+      kind: arista_ceos
+    leaf1:
+      kind: arista_ceos
+    leaf2:
+      kind: arista_ceos
+    leaf3:
+      kind: arista_ceos
+    leaf4:
+      kind: arista_ceos
+
+    vm-os-1:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.10.101/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.10.1
+    vm-os-2:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.20.102/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.20.1
+    vm-os-3:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.30.103/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.30.1
+    vm-os-4:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.20.104/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.20.1
+    vm-os-5:
+      kind: linux
+      exec:
+        - sh -c "ip link show bond0 >/dev/null 2>&1 || ip link add bond0 type bond"
+        - ip link set bond0 down
+        - ip link set eth1 nomaster
+        - ip link set eth2 nomaster
+        - sh -c "echo 802.3ad > /sys/class/net/bond0/bonding/mode"
+        - sh -c "echo fast > /sys/class/net/bond0/bonding/lacp_rate"
+        - sh -c "echo 100 > /sys/class/net/bond0/bonding/miimon"
+        - sh -c "echo layer3+4 > /sys/class/net/bond0/bonding/xmit_hash_policy"
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip addr replace 10.1.30.105/24 dev bond0
+        - ip route replace 10.1.0.0/16 via 10.1.30.1
+    vm-os-6:
+      kind: linux
+      exec:
+        - sh -c "ip link show bond0 >/dev/null 2>&1 || ip link add bond0 type bond"
+        - ip link set bond0 down
+        - ip link set eth1 nomaster
+        - ip link set eth2 nomaster
+        - sh -c "echo 802.3ad > /sys/class/net/bond0/bonding/mode"
+        - sh -c "echo fast > /sys/class/net/bond0/bonding/lacp_rate"
+        - sh -c "echo 100 > /sys/class/net/bond0/bonding/miimon"
+        - sh -c "echo layer3+4 > /sys/class/net/bond0/bonding/xmit_hash_policy"
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip addr replace 10.1.10.106/24 dev bond0
+        - ip route replace 10.1.0.0/16 via 10.1.10.1
+    vm-os-7:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.20.107/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.20.1
+    vm-os-8:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.10.108/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.10.1
+    vm-os-9:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.20.109/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.20.1
+    vm-os-10:
+      kind: linux
+      exec:
+        - ip addr replace 10.1.30.110/24 dev eth1
+        - ip link set eth1 up
+        - ip route replace 10.1.0.0/16 via 10.1.30.1
+
+  links:
+    # Spine-1 <-> Leafs
+    - endpoints: ["spine1:eth1", "leaf1:eth1"]
+    - endpoints: ["spine1:eth2", "leaf2:eth1"]
+    - endpoints: ["spine1:eth3", "leaf3:eth1"]
+    - endpoints: ["spine1:eth4", "leaf4:eth1"]
+
+    # Spine-2 <-> Leafs
+    - endpoints: ["spine2:eth1", "leaf1:eth2"]
+    - endpoints: ["spine2:eth2", "leaf2:eth2"]
+    - endpoints: ["spine2:eth3", "leaf3:eth2"]
+    - endpoints: ["spine2:eth4", "leaf4:eth2"]
+
+    # Leaf-1 <-> Hosts (T-A: VLAN 10, 20, 30)
+    - endpoints: ["leaf1:eth3", "vm-os-1:eth1"]
+    - endpoints: ["leaf1:eth4", "vm-os-2:eth1"]
+    - endpoints: ["leaf1:eth5", "vm-os-3:eth1"]
+
+    # Leaf-2 & Leaf-3 <-> Hosts (mixed + ESI-LAG)
+    - endpoints: ["leaf2:eth5", "vm-os-4:eth1"]   # T-A VLAN 20
+    - endpoints: ["leaf2:eth3", "vm-os-5:eth1"]   # T-A VLAN 30 (ESI-LAG)
+    - endpoints: ["leaf3:eth3", "vm-os-5:eth2"]   # T-A VLAN 30 (ESI-LAG)
+    - endpoints: ["leaf2:eth4", "vm-os-6:eth1"]   # T-B VLAN 10 (ESI-LAG)
+    - endpoints: ["leaf3:eth4", "vm-os-6:eth2"]   # T-B VLAN 10 (ESI-LAG)
+    - endpoints: ["leaf3:eth5", "vm-os-7:eth1"]   # T-B VLAN 20
+
+    # Leaf-4 <-> Hosts (T-B: VLAN 10, 20, 30)
+    - endpoints: ["leaf4:eth3", "vm-os-8:eth1"]
+    - endpoints: ["leaf4:eth4", "vm-os-9:eth1"]
+    - endpoints: ["leaf4:eth5", "vm-os-10:eth1"]

@@ -1,0 +1,112 @@
+service routing protocols model multi-agent
+ip routing
+ip virtual-router mac-address {{ anycast_gw_mac }}
+!
+interface Loopback0
+   description Router-ID / iBGP-EVPN
+   ip address {{ loopback0_ip }}/32
+   ip ospf area {{ ospf_area }}
+!
+interface Loopback1
+   description VTEP
+   ip address {{ loopback1_ip }}/32
+   ip ospf area {{ ospf_area }}
+!
+{% for intf in p2p_interfaces %}
+interface {{ intf.name }}
+   description {{ intf.description }}
+   no switchport
+   ip address {{ intf.ip }}
+   ip ospf network point-to-point
+   ip ospf area {{ ospf_area }}
+   no shutdown
+!
+{% endfor %}
+{% for vlan in vlans %}
+vlan {{ vlan.id }}
+   name {{ vlan.name }}
+!
+{% endfor %}
+{% for vrf in local_vrfs %}
+vrf instance {{ vrf }}
+ip routing vrf {{ vrf }}
+!
+{% endfor %}
+{% for vlan in vlans %}
+interface Vlan{{ vlan.id }}
+   vrf {{ vlan.vrf }}
+   ip address virtual {{ vlan.anycast_ip }}
+!
+{% endfor %}
+{% for port in access_ports %}
+interface {{ port.name }}
+   description {{ port.description }}
+   switchport access vlan {{ port.vlan }}
+   no shutdown
+!
+{% endfor %}
+{% if esi_lags is defined %}
+{% for lag in esi_lags %}
+interface {{ lag.member }}
+   description {{ lag.description }}
+   channel-group {{ lag.po_id }} mode active
+   no shutdown
+!
+interface Port-Channel{{ lag.po_id }}
+   description {{ lag.description }}
+   switchport access vlan {{ lag.vlan }}
+   evpn ethernet-segment
+      identifier {{ lag.esi }}
+      route-target import {{ lag.esi_rt }}
+   lacp system-id {{ lag.lacp_system_id }}
+!
+{% endfor %}
+{% endif %}
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+{% for vlan in vlans %}
+   vxlan vlan {{ vlan.id }} vni {{ vlan.vni }}
+{% endfor %}
+{% for vrf in local_vrfs %}
+   vxlan vrf {{ vrf }} vni {{ vrfs[vrf].l3vni }}
+{% endfor %}
+!
+router ospf {{ ospf_process_id }}
+   router-id {{ loopback0_ip }}
+   passive-interface default
+{% for intf in p2p_interfaces %}
+   no passive-interface {{ intf.name }}
+{% endfor %}
+   max-lsa 12000
+!
+router bgp {{ bgp_as }}
+   router-id {{ loopback0_ip }}
+   no bgp default ipv4-unicast
+   maximum-paths 4 ecmp 4
+   neighbor EVPN-RR peer group
+   neighbor EVPN-RR remote-as {{ bgp_as }}
+   neighbor EVPN-RR update-source Loopback0
+   neighbor EVPN-RR send-community extended
+{% for rr in rr_loopbacks %}
+   neighbor {{ rr }} peer group EVPN-RR
+{% endfor %}
+   !
+{% for vlan in vlans %}
+   vlan {{ vlan.id }}
+      rd {{ loopback0_ip }}:{{ vlan.vni }}
+      route-target both {{ bgp_as }}:{{ vlan.vni }}
+      redistribute learned
+{% endfor %}
+   !
+   address-family evpn
+      neighbor EVPN-RR activate
+   !
+{% for vrf in local_vrfs %}
+   vrf {{ vrf }}
+      rd {{ loopback0_ip }}:{{ vrfs[vrf].l3vni }}
+      route-target import evpn {{ bgp_as }}:{{ vrfs[vrf].l3vni }}
+      route-target export evpn {{ bgp_as }}:{{ vrfs[vrf].l3vni }}
+      redistribute connected
+{% endfor %}
+!
